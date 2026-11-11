@@ -1,0 +1,106 @@
+/* =========================================================
+   Estilos globales. Una sola paleta en :root.
+   (La versión anterior está en _referencia_tareas/style.original.css)
+   ========================================================= */
+:root {
+  --color: #1b1363;          /* azul de marca */
+  --color-acento: #ff7a1a;   /* naranja */
+  --borde: #e5e7eb;
+  --fondo: #f9fafb;
+  --texto: #111827;
+  --gris: #6b7280;
+  --rojo-fondo: #fee2e2;
+  --rojo-texto: #991b1b;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+a { color: var(--color); }
+
+/* Estructura */
+.contenedor { max-width: 960px; margin: 0 auto; padding: 1rem; }
+.texto-suave { color: var(--gris); }
+
+/* Barra superior */
+.barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: .75rem 1rem;
+  background: #fff;
+  border-bottom: 3px solid var(--color-acento);
+}
+.barra__marca { font-weight: 700; color: var(--color); text-decoration: none; }
+.barra__menu { display: flex; gap: 1rem; align-items: center; }
+.barra__menu form { margin: 0; }
+.barra__usuario { color: var(--gris); }
+
+/* Tarjetas */
+.tarjeta {
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+.tarjeta--login { max-width: 380px; margin: 4rem auto; }
+.tarjeta--enlace { display: block; color: inherit; text-decoration: none; }
+.tarjeta--enlace:hover { border-color: var(--color); }
+.tarjeta__titulo { font-size: 1.1rem; font-weight: 600; margin-bottom: .25rem; }
+.tarjeta__texto { color: var(--gris); }
+
+.menu {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+/* Formularios */
+.campo { margin: .75rem 0; }
+.campo label { display: block; margin-bottom: .25rem; font-weight: 500; }
+
+input, select, textarea {
+  width: 100%;
+  padding: .5rem;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  font: inherit;
+}
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--color); outline-offset: 1px; }
+
+/* Botones */
+.boton {
+  background: var(--color);
+  color: #fff;
+  border: 0;
+  padding: .55rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+.boton:hover { opacity: .9; }
+.boton--bloque { width: 100%; }
+.boton-link { background: none; border: 0; color: var(--color); cursor: pointer; font: inherit; padding: 0; }
+
+/* Mensajes */
+.alerta {
+  background: var(--rojo-fondo);
+  color: var(--rojo-texto);
+  padding: .5rem .75rem;
+  border-radius: 6px;
+  margin-bottom: .75rem;
+}
+
+/* Tabla (para listados de los siguientes módulos) */
+.tabla { overflow-x: auto; background: #fff; border: 1px solid var(--borde); border-radius: 8px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .6rem; border-bottom: 1px solid var(--borde); }
