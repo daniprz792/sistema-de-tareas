@@ -21,6 +21,9 @@ if (is_file($envFile)) {
     }
 }
 
+// Zona horaria: XAMPP trae Europe/Berlin en php.ini; MySQL usa la del sistema (Colombia).
+date_default_timezone_set($_ENV['APP_TIMEZONE'] ?? 'America/Bogota');
+
 // --- 3. Sesión (solo en web, no en scripts de consola) ---
 if (PHP_SAPI !== 'cli') {
     session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
@@ -51,5 +54,47 @@ if (!function_exists('e')) {
     function e(mixed $value): string
     {
         return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+}
+
+if (!function_exists('iniciales')) {
+    /** 'Ana María Ruiz' -> 'AR' (para los avatares). */
+    function iniciales(string $nombre): string
+    {
+        $partes = preg_split('/\s+/u', trim($nombre), -1, PREG_SPLIT_NO_EMPTY) ?: ['?'];
+        $ini = mb_substr($partes[0], 0, 1);
+        if (count($partes) > 1) {
+            $ini .= mb_substr($partes[count($partes) - 1], 0, 1);
+        }
+        return mb_strtoupper($ini);
+    }
+}
+
+if (!function_exists('clase_avatar')) {
+    /** Color estable por persona: siempre la misma clase para el mismo nombre. */
+    function clase_avatar(string $nombre): string
+    {
+        return 'avatar--c' . (crc32($nombre) % 6 + 1);
+    }
+}
+
+if (!function_exists('dias_hasta')) {
+    /** Días entre hoy y la fecha (negativo si ya pasó). */
+    function dias_hasta(string $fecha): int
+    {
+        $hoy = new DateTimeImmutable('today');
+        return (int) $hoy->diff(new DateTimeImmutable(substr($fecha, 0, 10)))->format('%r%a');
+    }
+}
+
+if (!function_exists('fecha_larga')) {
+    /** 'miércoles 25 de noviembre' (sin depender de la extensión intl). */
+    function fecha_larga(?string $fecha = null): string
+    {
+        $dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+        $meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+                  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        $t = $fecha ? strtotime($fecha) : time();
+        return $dias[(int) date('w', $t)] . ' ' . date('j', $t) . ' de ' . $meses[(int) date('n', $t) - 1];
     }
 }

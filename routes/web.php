@@ -3,7 +3,7 @@
  * Mapa de rutas: URL + método HTTP -> [Controlador, método].
  * Cada nueva pantalla se agrega aquí primero.
  */
-use App\Controllers\{HomeController, LoginController};
+use App\Controllers\{AdjuntoController, HomeController, LoginController, TareaController};
 
 // Autenticación
 $router->get('/login',   [LoginController::class, 'formulario']);
@@ -13,7 +13,19 @@ $router->post('/logout', [LoginController::class, 'logout']);
 // Inicio (requiere sesión)
 $router->get('/', [HomeController::class, 'index']);
 
-// Siguiente módulo (ver _referencia_tareas/ y LEEME.md):
-// $router->get('/tareas',      [TareaController::class, 'index']);
-// $router->get('/tareas/{id}', [TareaController::class, 'ver']);
-// $router->post('/tareas',     [TareaController::class, 'crear']);
+// Módulo de tareas
+$router->get('/tareas',      [TareaController::class, 'index']);
+$router->get('/tareas/{id}/observaciones', [TareaController::class, 'observaciones']);
+$router->get('/tareas/{id}',      [TareaController::class, 'ver']);
+$router->post('/tareas',     [TareaController::class, 'crear']);
+$router->post('/tareas/{id}/entregar', [TareaController::class, 'entregar']);
+$router->post('/tareas/{id}/finalizar', [TareaController::class, 'finalizar']);
+$router->post('/tareas/{id}/observaciones', [TareaController::class, 'observar']);
+$router->get('/adjuntos/{id}', [AdjuntoController::class, 'descargar']);
+
+$router->get('/tareas/{id}/editar', [TareaController::class, 'editar']);
+$router->post('/tareas/{id}/editar', [TareaController::class, 'actualizar']);
+$router->post('/tareas/{id}/cancelar', [TareaController::class, 'cancelar']);
+
+
+

@@ -4,8 +4,10 @@
  * @var string $mensaje
  */
 ?>
-<div class="tarjeta tarjeta--login">
-  <h1>Error <?= (int) $codigo ?></h1>
-  <p><?= e($mensaje) ?></p>
-  <a href="<?= url() ?>">Volver al inicio</a>
+<div class="invitado__centro">
+  <div class="tarjeta tarjeta--error">
+    <span class="tarjeta--error__codigo">Error <?= (int) $codigo ?></span>
+    <h1><?= e($mensaje) ?></h1>
+    <a class="boton" href="<?= url() ?>">Volver al inicio</a>
+  </div>
 </div>

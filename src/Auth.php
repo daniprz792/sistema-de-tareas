@@ -28,36 +28,47 @@ final class Auth
         session_destroy();
     }
 
-    /** Úsalo al inicio de cada acción protegida. Si no hay sesión manda a /login. */
+    /** usalo  al inicio de cada accion protegida, si no hay sesion manda al /login */
     public static function requerir(): array
     {
         return self::usuario() ?? Respuesta::redirigir('/login');
+    }
+
+    /** Nombre del rol administrador en la tabla roles. Es el ÚNICO lugar donde se escribe. */
+    public const ROL_ADMIN = 'admin_liga';
+
+    /** ¿El usuario es administrador? Usar siempre esto en vez de comparar el texto del rol. */
+    public static function esAdmin(array $usuario): bool
+    {
+        return ($usuario['rol'] ?? '') === self::ROL_ADMIN;
     }
 
     /** Igual que requerir(), pero además exige rol admin. */
     public static function requerirAdmin(): array
     {
         $u = self::requerir();
-        if ($u['rol'] !== 'admin') {
+        if (!self::esAdmin($u)) {
             Respuesta::error(403, 'No tienes permiso para ver esta página.');
         }
         return $u;
     }
 
-    /** Token que va en un <input type="hidden" name="csrf"> en TODOS los formularios POST. */
+    /** token que va en un <input type="hidden" name="csrf"> en TODOS los formularios POST */
     public static function csrf(): string
     {
         return $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
     }
 
-    /** Llamar al inicio de TODA acción POST. */
+    /** llamar al inicio de toda la aacion post */
     public static function validarCsrf(): void
     {
         $esperado = $_SESSION['csrf'] ?? '';
         $recibido = (string) ($_POST['csrf'] ?? '');
-        // Si la sesión no tiene token, '' == '' daría verdadero: por eso se exige que exista
+        // Si la sesion no tiene token, '' == '' daria verdadero: por eso se exige que exista
         if ($esperado === '' || !hash_equals($esperado, $recibido)) {
-            Respuesta::error(419, 'La sesión expiró. Recarga la página e inténtalo de nuevo.');
+            Respuesta::error(419, 'la sesión expiro. Recarga la pagina e intentalo de nuevo');
         }
     }
 }
+
+

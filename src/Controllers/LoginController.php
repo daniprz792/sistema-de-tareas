@@ -2,7 +2,7 @@
 namespace App\Controllers;
 
 use App\{Auth, Respuesta};
-use App\Models\Usuario;
+use App\Models\{IntentoLogin, Usuario};
 
 /**
  * Patrón de todo controlador:
@@ -19,7 +19,7 @@ final class LoginController
     {
         if (Auth::usuario()) Respuesta::redirigir('/');
 
-        Respuesta::vista('auth/login', ['titulo' => 'Iniciar sesión', 'error' => null, 'email' => ''], 'invitado');
+        Respuesta::vista('login/login', ['titulo' => 'Iniciar sesión', 'error' => null, 'usuario' => ''], 'invitado');
     }
 
     /** POST /login */
@@ -27,27 +27,41 @@ final class LoginController
     {
         Auth::validarCsrf();
 
-        $email = trim((string) ($_POST['email'] ?? ''));
+        $usuario = trim((string) ($_POST['usuario'] ?? ''));
         $clave = (string) ($_POST['password'] ?? '');
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
 
-        $u = $email !== '' ? Usuario::porEmail($email) : null;
-
-        if (!$u || !password_verify($clave, $u['password_hash'])) {
-            // Mismo mensaje para "no existe" y "clave incorrecta": no revelar cuál falló
-            http_response_code(422);
-            Respuesta::vista('auth/login', [
+        // Límite contra fuerza bruta: se revisa ANTES de comprobar la contraseña
+        $minutos = IntentoLogin::minutosBloqueo($usuario, $ip);
+        if ($minutos > 0) {
+            http_response_code(429);
+            Respuesta::vista('login/login', [
                 'titulo' => 'Iniciar sesión',
-                'error'  => 'Correo o contraseña incorrectos.',
-                'email'  => $email,
+                'error'  => "Demasiados intentos fallidos. Espera {$minutos} " . ($minutos === 1 ? 'minuto' : 'minutos') . ' e inténtalo de nuevo.',
+                'usuario' => $usuario,
             ], 'invitado');
         }
 
+        $u = $usuario !== '' ? Usuario::porUsuario($usuario) : null;
+
+        if (!$u || !password_verify($clave, $u['password_hash'])) {
+            IntentoLogin::registrarFallo($usuario, $ip);
+            // mismo mensaje para "no existe" y "clave incorrecta": no revelar cual fallo
+            http_response_code(422);
+            Respuesta::vista('login/login', [
+                'titulo' => 'Iniciar sesión',
+                'error'  => 'Usuario o contraseña incorrectos.',
+                'usuario' => $usuario,
+            ], 'invitado');
+        }
+
+        IntentoLogin::limpiar($usuario);
         Usuario::registrarAcceso((int) $u['id']);
         Auth::iniciarSesion($u);
         Respuesta::redirigir('/');
     }
 
-    /** POST /logout (es POST + CSRF para que un enlace externo no te saque de la sesión) */
+    /** POST /logout (es POST + CSRF para que un enlace externo no te saque de la sesion) */
     public function logout(): void
     {
         Auth::validarCsrf();

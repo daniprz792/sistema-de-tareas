@@ -9,7 +9,7 @@ siguiendo el mismo patrón.
 composer dump-autoload                  # genera vendor/autoload.php (solo la 1ª vez o si agregas carpetas)
 mysql -u root < database/schema.sql     # o importar el archivo en phpMyAdmin
 php tools/probar_db.php                 # debe decir "Conexión OK"
-php tools/crear_usuario.php "Tu Nombre" tu@correo.com "Clave1234" admin
+php tools/crear_usuario.php "Tu Nombre" tu_usuario tu@correo.com "Clave1234" admin
 ```
 
 Abrir **http://localhost/Ticket/** (Apache con `mod_rewrite` y `AllowOverride All`).
@@ -19,6 +19,34 @@ El `.htaccess` de la raíz manda todo a `public/`; el de `public/` manda todo a 
 > El proyecto detecta solo su carpeta (`BASE_URL`). Por eso en las vistas **nunca** se escribe
 > `href="/login"`, sino `href="<?= url('login') ?>"`. En los controladores sí se usa
 > `Respuesta::redirigir('/login')`, que agrega la carpeta automáticamente.
+
+### Correos
+
+La app **no envía correos directamente**: cada aviso (tarea asignada, entregada, devuelta,
+finalizada, observación) se guarda en la tabla `cola_correos` con `App\Services\Avisos`, y
+`tools/enviar_correos.php` los envía. Así ninguna acción espera a Gmail y un fallo de correo
+nunca deshace una tarea.
+
+1. Configura las variables `MAIL_*` en `.env` (guía en `.env.example`). La contraseña SMTP
+   **solo** va en `.env`, que no se sube al repositorio.
+2. Programa el envío cada minuto (una sola vez):
+   - Windows: `powershell -ExecutionPolicy Bypass -File tools\programar_correos.ps1`
+   - Linux: `* * * * * php /ruta/Ticket/tools/enviar_correos.php` en `crontab -e`
+3. Para enviar a mano: `php tools/enviar_correos.php`.
+
+Cada correo se intenta hasta 3 veces. El estado queda en `cola_correos.estado`
+(`pendiente`, `enviado`, `error`, `descartado`), el último error en `ultimo_error` y el registro en
+`storage/logs/correos.log`.
+
+### Migraciones (bases de datos existentes)
+
+Ejecuta una vez, en orden, las que no hayas aplicado:
+`database/migrate_primera_entrega.sql`, `database/migrate_correos_y_login.sql`.
+
+### Seguridad del inicio de sesión
+
+Tras 5 intentos fallidos con el mismo usuario (o 20 desde la misma IP) en 15 minutos, el login
+se bloquea temporalmente. Los intentos se guardan en `login_intentos` (`App\Models\IntentoLogin`).
 
 ## 2. Estructura
 
@@ -37,15 +65,16 @@ Ticket/
 │   ├── Respuesta.php       vista(), redirigir(), error(), json()
 │   ├── Auth.php            sesión, permisos y CSRF
 │   ├── Controllers/        reciben la petición y deciden qué responder
+│   ├── Services/           Archivos, Historial, Correo (cola SMTP), Avisos (textos de correo)
 │   ├── Models/             TODO el SQL vive aquí
 │   └── Views/              HTML (plantillas PHP)
 │       ├── layouts/        app.php (con sesión) / invitado.php (sin sesión)
-│       ├── auth/login.php
+│       ├── login/login.php
+│       ├── tareas/index.php y ver.php
 │       ├── home.php
 │       └── error.php
-├── database/schema.sql     script de la base de datos
-├── tools/                  scripts de consola
-└── _referencia_tareas/     código anterior del módulo de tareas (NO se carga; para consultar)
+├── database/               schema.sql y migraciones
+└── tools/                  scripts de consola
 ```
 
 ## 3. Cómo viaja una petición (ejemplo: login)
@@ -53,9 +82,9 @@ Ticket/
 1. Navegador → `POST /login`
 2. `public/index.php` carga `bootstrap.php` y `routes/web.php`
 3. `Router` encuentra `/login` → `LoginController::login()`
-4. El controlador valida CSRF, lee `$_POST` y llama a `Usuario::porEmail()` (modelo)
+4. El controlador valida CSRF, lee `$_POST` y llama a `Usuario::porUsuario()` (modelo)
 5. Si la clave es correcta → `Auth::iniciarSesion()` y `Respuesta::redirigir('/')`
-6. Si no → `Respuesta::vista('auth/login', [...], 'invitado')` con el error
+6. Si no → `Respuesta::vista('login/login', [...], 'invitado')` con el error
 
 ## 4. Receta para agregar un módulo (ej. Tickets / Tareas)
 
@@ -68,13 +97,8 @@ Ticket/
 5. **Rutas** en `routes/web.php`.
 6. **Enlace** en `src/Views/home.php`.
 
-En `_referencia_tareas/` está el código que ya se había escrito para tareas (controlador, modelo,
-servicios y vistas). Sirve de base; al pasarlo hay que:
-- mover las vistas a `src/Views/tareas/` y dejar solo el contenido (quitar `<html>`, `<head>`, barra),
-- cambiar `Respuesta::vista('tareas', ...)` por `Respuesta::vista('tareas/index', ...)`,
-- cambiar el rol `'admin_liga'` por `'admin'`,
-- crear las tablas que usa (`estados`, `tareas`, `tarea_responsables`, `tarea_observaciones`,
-  `tarea_historial`, `adjuntos`, `cola_correos`) y la carpeta `storage/uploads`.
+Las clases de servicio activas están en `src/Services/`; los archivos adjuntos quedan fuera de
+`public/`, en `storage/uploads/`.
 
 ## 5. Reglas que no se rompen
 

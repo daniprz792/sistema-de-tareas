@@ -10,25 +10,25 @@ use App\Database;
 final class Usuario
 {
     /** Usuario activo con su rol, o null. Incluye password_hash (solo para el login). */
-    public static function porEmail(string $email): ?array
+    public static function porUsuario(string $usuario): ?array
     {
         $st = Database::pdo()->prepare(
             'SELECT u.id, u.nombre, u.email, u.password_hash, r.nombre AS rol
              FROM usuarios u
              JOIN roles r ON r.id = u.rol_id
-             WHERE u.email = ? AND u.activo = 1'
+             WHERE u.usuario = ? AND u.activo = 1'
         );
-        $st->execute([$email]);
+        $st->execute([$usuario]);
         return $st->fetch() ?: null;
     }
 
-    public static function crear(string $nombre, string $email, string $clave, string $rol): int
+    public static function crear(string $nombre, string $usuario, string $email, string $clave, string $rol): int
     {
         $pdo = Database::pdo();
         $pdo->prepare(
-            'INSERT INTO usuarios (nombre, email, password_hash, rol_id)
-             VALUES (?, ?, ?, (SELECT id FROM roles WHERE nombre = ?))'
-        )->execute([$nombre, $email, password_hash($clave, PASSWORD_DEFAULT), $rol]);
+            'INSERT INTO usuarios (nombre, usuario, email, password_hash, rol_id)
+             VALUES (?, ?, ?, ?, (SELECT id FROM roles WHERE nombre = ?))'
+        )->execute([$nombre, $usuario, $email, password_hash($clave, PASSWORD_DEFAULT), $rol]);
         return (int) $pdo->lastInsertId();
     }
 
