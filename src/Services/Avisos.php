@@ -5,7 +5,7 @@ use App\Database;
 use App\Models\Tarea;
 
 /**
- * Avisos por correo de la plataforma. Cada aviso arma el contenido y lo pone en la cola (Correo::encolar).
+ * Avisos por correo de la plataforma. Cada aviso arma el contenido y lo envía al momento (Correo::despachar).
  *
  * Se llaman siempre DESPUÉS del commit. Un fallo nunca interrumpe la acción del usuario:
  * solo se registra con error_log.
@@ -51,7 +51,7 @@ final class Avisos
             <div style='" . self::CAJA_TITULO . "'>{$tituloSeguro}</div>
             {$bloqueDescripcion}";
 
-            self::encolar($destinatario['email'], 'Nueva tarea asignada: ' . $titulo, $contenido, $tareaId);
+            self::enviar($destinatario['email'], 'Nueva tarea asignada: ' . $titulo, $contenido, $tareaId);
         }
     }
 
@@ -85,7 +85,7 @@ final class Avisos
             {$avisoTarde}
             <p>Ingresa a la plataforma para revisarla y, si todo está bien, finalizarla.</p>";
 
-        self::encolar(
+        self::enviar(
             $creador['email'],
             ($reentrega ? 'Tarea entregada nuevamente: ' : 'Tarea entregada: ') . $tarea['titulo'],
             $contenido,
@@ -106,7 +106,7 @@ final class Avisos
             <div style='" . self::CAJA_TITULO . "'>{$tituloSeguro}</div>
             <p>La tarea fue aprobada y ya pasó a estado <strong style='color: #166534;'>Ejecutada</strong>. No necesitas hacer nada más.</p>";
 
-            self::encolar($responsable['email'], 'Tarea ejecutada: ' . $tarea['titulo'], $contenido, (int) $tarea['id']);
+            self::enviar($responsable['email'], 'Tarea ejecutada: ' . $tarea['titulo'], $contenido, (int) $tarea['id']);
         }
     }
 
@@ -140,7 +140,7 @@ final class Avisos
             <p style='margin: 0;'>{$textoSeguro}</p>
             <p>{$cierre}</p>";
 
-            self::encolar(
+            self::enviar(
                 $responsable['email'],
                 ($devuelta ? 'Tarea devuelta para corrección: ' : 'Observación en tu tarea: ') . $tarea['titulo'],
                 $contenido,
@@ -159,12 +159,12 @@ final class Avisos
         }
     }
 
-    private static function encolar(string $para, string $asunto, string $contenido, int $tareaId): void
+    private static function enviar(string $para, string $asunto, string $contenido, int $tareaId): void
     {
         try {
-            Correo::encolar($para, $asunto, $contenido);
+            Correo::despachar($para, $asunto, $contenido);
         } catch (\Throwable $e) {
-            error_log("No se pudo encolar el aviso de la tarea {$tareaId} para {$para}: " . $e->getMessage());
+            error_log("No se pudo enviar el aviso de la tarea {$tareaId} para {$para}: " . $e->getMessage());
         }
     }
 

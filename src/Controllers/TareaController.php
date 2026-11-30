@@ -27,6 +27,11 @@ final class TareaController
             'hasta' => trim((string) ($_GET['hasta'] ?? '')),
             'vista' => $vista,
             'tarde' => in_array($vista, ['entregadas', 'completadas'], true) && (int) ($_GET['tarde'] ?? 0) === 1,
+            // En "Asignadas por mí": tarjeta elegida (pendientes, por revisar, vencidas o completadas)
+            'grupo' => $vista === 'asignadas_por_mi'
+                && in_array($_GET['grupo'] ?? '', ['asignadas', 'entregadas', 'vencidas', 'completadas'], true)
+                ? (string) $_GET['grupo']
+                : '',
         ];
 
         Respuesta::vista('tareas/index', [
@@ -34,6 +39,8 @@ final class TareaController
             'usuario' => $usuario,
             'tareas' => Tarea::listarConFiltros($usuario, $filtros),
             'conteos' => Tarea::conteos($usuario),
+            // Las tarjetas de "Asignadas por mí" muestran lo que el usuario asignó a otros
+            'conteosPorMi' => $vista === 'asignadas_por_mi' ? Tarea::conteosAsignadasPorMi($usuario) : null,
             'filtros' => $filtros,
             'usuarios' => Usuario::activos(),
             'estados' => Tarea::estados(),
@@ -359,7 +366,7 @@ final class TareaController
         Respuesta::redirigir("/tareas/{$id}");
     }
 
-    /* ---------- Ayudas internas ---------- */
+    /*  Ayudas internas  */
 
     /** La tarea o un 404. */
     private function tareaExistente(int $id): array

@@ -22,21 +22,18 @@ El `.htaccess` de la raíz manda todo a `public/`; el de `public/` manda todo a 
 
 ### Correos
 
-La app **no envía correos directamente**: cada aviso (tarea asignada, entregada, devuelta,
-finalizada, observación) se guarda en la tabla `cola_correos` con `App\Services\Avisos`, y
-`tools/enviar_correos.php` los envía. Así ninguna acción espera a Gmail y un fallo de correo
-nunca deshace una tarea.
+Cada aviso (tarea asignada, entregada, devuelta, finalizada, observación) se **envía en el
+momento**, después de guardar la acción (`App\Services\Avisos` → `Correo::despachar`). Un fallo
+de correo nunca deshace una tarea: solo queda registrado.
 
 1. Configura las variables `MAIL_*` en `.env` (guía en `.env.example`). La contraseña SMTP
    **solo** va en `.env`, que no se sube al repositorio.
-2. Programa el envío cada minuto (una sola vez):
-   - Windows: `powershell -ExecutionPolicy Bypass -File tools\programar_correos.ps1`
-   - Linux: `* * * * * php /ruta/Ticket/tools/enviar_correos.php` en `crontab -e`
-3. Para enviar a mano: `php tools/enviar_correos.php`.
-
-Cada correo se intenta hasta 3 veces. El estado queda en `cola_correos.estado`
-(`pendiente`, `enviado`, `error`, `descartado`), el último error en `ultimo_error` y el registro en
-`storage/logs/correos.log`.
+2. Todo correo queda registrado en la tabla `cola_correos` (`enviado` o `error`, con el motivo en
+   `ultimo_error`).
+3. Para reintentar los que fallaron: `php tools/enviar_correos.php` (hasta 3 intentos por correo).
+   Opcional: programarlo cada minuto para que los reintentos sean automáticos
+   (`powershell -ExecutionPolicy Bypass -File tools\programar_correos.ps1` en Windows, o cron en
+   Linux). El resultado de los reintentos queda en `storage/logs/correos.log`.
 
 ### Migraciones (bases de datos existentes)
 

@@ -63,6 +63,27 @@ final class Tarea
         return array_map('intval', $st->fetch());
     }
 
+    /**
+     * Tarjetas de "Asignadas por mí": estado de las tareas que el usuario asignó a otros.
+     * Mismas claves que conteos() para reutilizar las tarjetas.
+     */
+    public static function conteosAsignadasPorMi(array $usuario): array
+    {
+        $hoy = date('Y-m-d');
+        $st = Database::pdo()->prepare(
+            "SELECT COUNT(*) AS asignadas_por_mi,
+                    COALESCE(SUM(e.nombre = 'Pendiente' AND t.fecha_entrega >= ?), 0) AS asignadas,
+                    COALESCE(SUM(e.nombre = 'Pendiente' AND t.fecha_entrega < ?), 0) AS vencidas,
+                    COALESCE(SUM(e.nombre = 'En Proceso'), 0) AS entregadas,
+                    COALESCE(SUM(e.nombre = 'Ejecutado'), 0) AS completadas
+             FROM tareas t
+             JOIN estados e ON e.id = t.estado_id
+             WHERE t.creado_por = ?"
+        );
+        $st->execute([$hoy, $hoy, (int) $usuario['id']]);
+        return array_map('intval', $st->fetch());
+    }
+
     public static function listarConFiltros(array $usuario, array $filtros): array
     {
         $where = [];
@@ -111,26 +132,31 @@ final class Tarea
         }
 
 
-     $hoy = date('Y-m-d');
-switch ($filtros['vista']) {
-    case 'asignadas':
-        $where[] = "e.nombre = 'Pendiente' AND t.fecha_entrega >= ?";
-        $params[] = $hoy;
-        break;
-    case 'vencidas':
-        $where[] = "e.nombre = 'Pendiente' AND t.fecha_entrega < ?";
-        $params[] = $hoy;
-        break;
-    case 'entregadas':
-        $where[] = "e.nombre = 'En Proceso'";
-        break;
-    case 'completadas':
-        $where[] = "e.nombre = 'Ejecutado'";
-        break;
-}
-if (in_array($filtros['vista'], ['entregadas', 'completadas'], true) && $filtros['tarde']) {
-    $where[] = 't.entregada_at IS NOT NULL AND DATE(t.entregada_at) > t.fecha_entrega';
-}
+        // En "Asignadas por mí" el grupo (tarjeta elegida) hace de filtro de estado
+        $estadoVista = $filtros['vista'] === 'asignadas_por_mi'
+            ? ($filtros['grupo'] ?? '')
+            : $filtros['vista'];
+
+        $hoy = date('Y-m-d');
+        switch ($estadoVista) {
+            case 'asignadas':
+                $where[] = "e.nombre = 'Pendiente' AND t.fecha_entrega >= ?";
+                $params[] = $hoy;
+                break;
+            case 'vencidas':
+                $where[] = "e.nombre = 'Pendiente' AND t.fecha_entrega < ?";
+                $params[] = $hoy;
+                break;
+            case 'entregadas':
+                $where[] = "e.nombre = 'En Proceso'";
+                break;
+            case 'completadas':
+                $where[] = "e.nombre = 'Ejecutado'";
+                break;
+        }
+        if (in_array($filtros['vista'], ['entregadas', 'completadas'], true) && $filtros['tarde']) {
+            $where[] = 't.entregada_at IS NOT NULL AND DATE(t.entregada_at) > t.fecha_entrega';
+        }
 
         $sql = 'SELECT t.id, t.creado_por, t.titulo, t.fecha_asignacion, t.fecha_entrega, t.entregada_at, t.created_at,
                        EXISTS (
@@ -415,7 +441,7 @@ public static function estadoIdPorNombre(string $nombre): ?int
     return $id === false ? null : (int) $id;
 }
 
-    /* ---------- Consultas del Inicio ---------- */
+    /*  Consultas del Inicio  */
 
     /**
      * Mismo alcance que conteos(): el admin ve todas las tareas; los demás, solo

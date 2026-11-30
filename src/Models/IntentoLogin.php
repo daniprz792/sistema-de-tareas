@@ -40,6 +40,7 @@ final class IntentoLogin
         return max(1, (int) ceil(($libre - time()) / 60));
     }
 
+
     public static function registrarFallo(string $usuario, string $ip): void
     {
         $pdo = Database::pdo();
@@ -50,7 +51,7 @@ final class IntentoLogin
         $pdo->exec('DELETE FROM login_intentos WHERE created_at < NOW() - INTERVAL 1 DAY');
     }
 
-    /** Al entrar bien, se olvidan los fallos de ese usuario. */
+    /** al entrar bien, se olvidan los fallos de ese usuario. */
     public static function limpiar(string $usuario): void
     {
         Database::pdo()

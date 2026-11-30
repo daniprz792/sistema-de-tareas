@@ -1,4 +1,5 @@
-# Programa el envío de correos de la cola cada minuto (Programador de tareas de Windows).
+# OPCIONAL: reintenta cada minuto los correos que fallaron (Programador de tareas de Windows).
+# Los correos ya se envían al momento; esto solo automatiza los reintentos.
 # Ejecutar UNA vez, en PowerShell:   powershell -ExecutionPolicy Bypass -File tools\programar_correos.ps1
 # Para quitarlo:                      Unregister-ScheduledTask -TaskName 'Ticket Liga - Enviar correos'
 #

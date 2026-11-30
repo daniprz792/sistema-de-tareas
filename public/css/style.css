@@ -616,8 +616,8 @@ h1 {
 }
 
 .boton-icono:hover {
-  background:#80DFFF;
-  color: var(--azul);
+  background:var(--azul-tinta);
+  color: var(--blanco);
   border-color: #b9d3ec;
 }
 
@@ -690,6 +690,12 @@ h1 {
   background: var(--rojo-texto);
 }
 
+/* Tarjeta elegida como filtro en "Asignadas por mí" (clic de nuevo para quitarla) */
+.resumen__tarjeta--activa {
+  border-color: var(--blanco);
+  box-shadow: inset 0 0 0 1px var(--blanco);
+}
+
 .resumen__tarjeta--alerta .resumen__etiqueta,
 .resumen__tarjeta--alerta .resumen__nota {
   color: var(--rojo-fondo);
@@ -716,9 +722,6 @@ h1 {
   border-color: #b9d3ec;
   box-shadow: 0 0 0 3px var(--azul-suave);
 }
-
-
-
 
 .panel--formulario {
   max-width: 47.5rem;
@@ -848,7 +851,7 @@ h1 {
   min-height: 2.625rem;
 }
 
-/* Tabla de tareas */
+/*tabla de las tareas */
 
 .tabla {
   overflow-x: auto;
@@ -910,7 +913,6 @@ tbody tr:hover {
 }
 
 /* Chips de estado */
-
 .estado,
 .chip {
   display: inline-flex;
@@ -1748,6 +1750,32 @@ textarea {
   background: #fff5f5;
   color: var(--rojo-texto);
   font-size: .875rem;
+}
+
+/* Mensaje de confirmación (por ejemplo, "Se guardaron los cambios") */
+.alerta--exito {
+  border-color: #b7e4c7;
+  background: #ecfdf3;
+  color: var(--verde);
+}
+
+/* Alerta dentro de un panel que no tiene relleno (encima de una tabla) */
+.panel__alerta {
+  margin: 1rem 1.25rem 0;
+}
+
+/* Panel de usuarios */
+
+.usuario-celda {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+
+.panel--formulario .datos {
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--linea);
 }
 
 /* Selector desplegable de responsables */

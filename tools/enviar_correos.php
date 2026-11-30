@@ -1,6 +1,7 @@
 <?php
 /**
- * Envía los correos pendientes de la cola (tabla cola_correos).
+ * Reintenta los correos que fallaron (y envía los pendientes) de la tabla cola_correos.
+ * Los avisos normales ya se envían al momento con Correo::despachar().
  *
  *   php tools/enviar_correos.php
  *

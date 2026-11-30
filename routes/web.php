@@ -3,7 +3,7 @@
  * Mapa de rutas: URL + método HTTP -> [Controlador, método].
  * Cada nueva pantalla se agrega aquí primero.
  */
-use App\Controllers\{AdjuntoController, HomeController, LoginController, TareaController};
+use App\Controllers\{AdjuntoController, HomeController, LoginController, TareaController, UsuarioController};
 
 // Autenticación
 $router->get('/login',   [LoginController::class, 'formulario']);
@@ -27,5 +27,7 @@ $router->get('/tareas/{id}/editar', [TareaController::class, 'editar']);
 $router->post('/tareas/{id}/editar', [TareaController::class, 'actualizar']);
 $router->post('/tareas/{id}/cancelar', [TareaController::class, 'cancelar']);
 
-
-
+// Administración de usuarios (solo admin; el controlador lo valida con Auth::requerirAdmin)
+$router->get('/usuarios', [UsuarioController::class, 'index']);
+$router->get('/usuarios/{id}/editar', [UsuarioController::class, 'editar']);
+$router->post('/usuarios/{id}/editar', [UsuarioController::class, 'actualizar']);

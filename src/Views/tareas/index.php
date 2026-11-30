@@ -4,6 +4,7 @@
 /** @var array $usuarios */
 /** @var array $estados */
 /** @var array $conteos */
+/** @var array|null $conteosPorMi  solo en "Asignadas por mí" (Tarea::conteosAsignadasPorMi) */
 /** @var array $usuario */
 /** @var string $csrf */
 
@@ -20,8 +21,25 @@ $vistas = [
     'todas'            => ['Todas', 'en total'],
 ];
 [$nombreVista, $descVista] = $vistas[$filtros['vista']];
+
+// "Asignadas por mí": las tarjetas cuentan lo que el usuario asignó a otros y filtran la lista
+$porMi = $filtros['vista'] === 'asignadas_por_mi';
+$grupo = $filtros['grupo'];
+$gruposPorMi = [
+    'asignadas'   => ['Pendientes', 'que te deben entregar'],
+    'entregadas'  => ['Por revisar', 'que ya entregaron y debes revisar'],
+    'vencidas'    => ['Vencidas', 'que no entregaron a tiempo'],
+    'completadas' => ['Completadas', 'que ya finalizaste'],
+];
+if ($porMi && $grupo !== '') {
+    $nombreVista = 'Asignadas por mí · ' . $gruposPorMi[$grupo][0];
+    $descVista = $gruposPorMi[$grupo][1];
+}
+// URL base de la vista actual (conserva la tarjeta elegida al limpiar filtros)
+$urlVista = url('tareas') . '?vista=' . $filtros['vista'] . ($grupo !== '' ? '&grupo=' . $grupo : '');
 $total = count($tareas);
 ?>
+
 <div class="banda">
 <div class="cabecera">
   <div>
@@ -34,7 +52,13 @@ $total = count($tareas);
   </button>
 </div>
 
-<?php $tarjetas = ['asignadas', 'entregadas', 'vencidas', 'completadas']; require __DIR__ . '/_resumen.php'; ?>
+<?php
+$tarjetas = ['asignadas', 'entregadas', 'vencidas', 'completadas'];
+if ($porMi) {
+    $conteos = $conteosPorMi; // solo para las tarjetas; el menú lateral ya tiene los suyos
+}
+require __DIR__ . '/_resumen.php';
+?>
 </div>
 
 <section class="panel">
@@ -48,6 +72,9 @@ $total = count($tareas);
 
     <form method="get" action="<?= url('tareas') ?>" class="filtros" id="filtros" role="search">
       <input type="hidden" name="vista" value="<?= e($filtros['vista']) ?>">
+      <?php if ($grupo !== ''): ?>
+        <input type="hidden" name="grupo" value="<?= e($grupo) ?>">
+      <?php endif; ?>
 
       <label class="filtro filtro--buscar">
         <span class="oculto">Buscar</span>
@@ -100,7 +127,7 @@ $total = count($tareas);
       <div class="filtros__acciones">
         <button class="boton boton--secundario" type="submit">Filtrar</button>
         <?php if ($hayFiltros): ?>
-          <a href="<?= e(url('tareas') . '?vista=' . $filtros['vista']) ?>">Limpiar</a>
+          <a href="<?= e($urlVista) ?>">Limpiar</a>
         <?php endif; ?>
       </div>
     </form>
@@ -155,6 +182,7 @@ $total = count($tareas);
                 <span class="tabla__meta">#<?= (int) $tarea['id'] ?> · Asignada el <?= e($fecha($tarea['fecha_asignacion'])) ?></span>
               </td>
               <td>
+
                 <?php if ($responsables): ?>
                   <div class="avatares" title="<?= e($tarea['responsables']) ?>">
                     <?php foreach (array_slice($responsables, 0, 3) as $nombre): ?>
@@ -165,8 +193,9 @@ $total = count($tareas);
                     <?php endif; ?>
                     <span class="oculto"><?= e($tarea['responsables']) ?></span>
                   </div>
+
                 <?php else: ?>
-                  <span class="texto-suave">Sin asignar</span>
+                  <span class="texto-suave">sin asignar</span>
                 <?php endif; ?>
               </td>
               <td><?= e($tarea['asignado_por']) ?></td>
@@ -213,7 +242,9 @@ $total = count($tareas);
     <p class="panel__vacio">
       <?= $hayFiltros
           ? 'Ninguna tarea coincide con esos filtros.'
-          : ($filtros['vista'] === 'asignadas_por_mi' ? 'Aún no has asignado tareas.' : 'No hay tareas en esta vista.') ?>
+          : ($porMi
+              ? ($grupo !== '' ? 'No tienes tareas asignadas en este grupo.' : 'Aún no has asignado tareas.')
+              : 'No hay tareas en esta vista') ?>
     </p>
   <?php endif; ?>
 </section>

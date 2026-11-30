@@ -7,25 +7,44 @@ use PHPMailer\PHPMailer\PHPMailer;
 /**
  * Envío de correos.
  *
- * La app NUNCA envía directamente: encolar() guarda el correo en la tabla cola_correos
- * y tools/enviar_correos.php (programado cada minuto) lo envía con enviar().
- * Así ninguna acción del usuario espera a que responda el servidor SMTP.
+ * despachar() envía el correo EN EL MOMENTO y deja registro en la tabla cola_correos.
+ * Si el envío falla, queda en estado 'error' y tools/enviar_correos.php lo puede reintentar
+ * (a mano o programado), así ningún aviso se pierde.
  *
  * La configuración SMTP viene del .env (MAIL_*), nunca del código.
  */
 final class Correo
 {
-    /** Guarda el correo en la cola. Lanza excepción si el destinatario no es válido. */
-    public static function encolar(string $para, string $asunto, string $contenidoHtml): void
+    /**
+     * Registra el correo y lo envía de inmediato.
+     * Lanza excepción solo si el destinatario no es válido; un fallo de envío queda en la tabla.
+     */
+    public static function despachar(string $para, string $asunto, string $contenidoHtml): void
     {
         $email = filter_var(trim($para), FILTER_VALIDATE_EMAIL);
         if (!$email) {
             throw new \InvalidArgumentException("Correo de destino inválido: {$para}");
         }
 
-        Database::pdo()
-            ->prepare('INSERT INTO cola_correos (destinatario, asunto, cuerpo) VALUES (?, ?, ?)')
-            ->execute([$email, mb_substr($asunto, 0, 255), self::plantilla($contenidoHtml)]);
+        $asunto = mb_substr($asunto, 0, 255);
+        $html = self::plantilla($contenidoHtml);
+
+        // 'enviando': el script de la cola solo toma 'pendiente' y 'error', así no lo envía dos veces
+        $pdo = Database::pdo();
+        $pdo->prepare("INSERT INTO cola_correos (destinatario, asunto, cuerpo, estado) VALUES (?, ?, ?, 'enviando')")
+            ->execute([$email, $asunto, $html]);
+        $id = (int) $pdo->lastInsertId();
+
+        try {
+            self::enviar($email, $asunto, $html);
+            $pdo->prepare("UPDATE cola_correos SET estado = 'enviado', intentos = 1, enviado_at = NOW() WHERE id = ?")
+                ->execute([$id]);
+        } catch (\Throwable $e) {
+            $error = mb_substr($e->getMessage(), 0, 500);
+            $pdo->prepare("UPDATE cola_correos SET estado = 'error', intentos = 1, ultimo_error = ? WHERE id = ?")
+                ->execute([$error, $id]);
+            error_log("No se pudo enviar el correo #{$id} a {$email}: {$error}");
+        }
     }
 
     /** Envía un correo HTML ya armado. Lanza excepción si falla (lo usa el script de la cola). */
